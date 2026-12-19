@@ -465,14 +465,6 @@ EVENT prb_slope
       UI_LABEL "Статус"
    }
 
-   PARAM prb_sl_axis
-   {
-      TYPE o
-      DEFVAL "X"
-      OPTIONS "X","Y","Z"
-      UI_LABEL "Ось проверки"
-   }
-
    PARAM prb_sl_npts
    {
       TYPE i
@@ -620,12 +612,20 @@ EVENT prb_slope
       UI_LABEL "Допуск уклона, мм"
    }
 
+   PARAM prb_sl_axis
+   {
+      TYPE o
+      DEFVAL "X"
+      OPTIONS "X","Y","Z"
+      UI_LABEL "Ось проверки"
+   }
+
    PARAM prb_sl_tol_mode
    {
       TYPE o
       DEFVAL "На длину"
       OPTIONS "На длину","На 100 мм"
-      UI_LABEL "Допуск задан"
+      UI_LABEL "Допуск проверки"
    }
 
    PARAM prb_sl_action
