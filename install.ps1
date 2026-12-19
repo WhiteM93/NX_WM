@@ -33,6 +33,12 @@ function Confirm-D($q){
   $a = Read-Host "$q Введите 'д' для подтверждения"
   return ($a -eq 'д' -or $a -eq 'Д')
 }
+function Clear-ReadOnly([string]$Path){
+  if (Test-Path -LiteralPath $Path) {
+    $attr = [IO.File]::GetAttributes($Path)
+    if ($attr -band [IO.FileAttributes]::ReadOnly) { [IO.File]::SetAttributes($Path, $attr -band (-bnot [IO.FileAttributes]::ReadOnly)) }
+  }
+}
 function Hash($p){ if (Test-Path -LiteralPath $p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash } else { $null } }
 
 # --- поиск NX ---
@@ -55,7 +61,11 @@ if (Get-Process -Name ugraf -ErrorAction SilentlyContinue) { Say "NX запущ�
 # --- резервная папка ---
 if (-not $BackupRoot) {
   if (Test-Path 'E:\') { $BackupRoot = 'E:\NX_Tools\Backup' }
-  else { $BackupRoot = Read-Host 'Диск E: не найден. Укажите папку для резервных копий' }
+  elseif ($Yes) { $BackupRoot = 'C:\NX_Backup' }
+  else {
+    $BackupRoot = Read-Host 'Диск E: не найден. Папка для резервных копий [C:\NX_Backup]'
+    if ([string]::IsNullOrWhiteSpace($BackupRoot)) { $BackupRoot = 'C:\NX_Backup' }
+  }
 }
 
 # ================= UNINSTALL =================
@@ -71,10 +81,10 @@ if ($Uninstall) {
     $tgt = Join-Path $Res $e.rel
     if ($e.existed) {
       Say "  восстановить $($e.rel)"
-      if (-not $DryRun) { $src = Join-Path $BackupDir ('files\' + $e.rel); New-Item -ItemType Directory -Force (Split-Path $tgt) | Out-Null; Copy-Item -LiteralPath $src -Destination $tgt -Force }
+      if (-not $DryRun) { $src = Join-Path $BackupDir ('files\' + $e.rel); New-Item -ItemType Directory -Force (Split-Path $tgt) | Out-Null; Clear-ReadOnly $tgt; Copy-Item -LiteralPath $src -Destination $tgt -Force }
     } else {
       Say "  удалить (новый) $($e.rel)"
-      if (-not $DryRun -and (Test-Path -LiteralPath $tgt)) { Remove-Item -LiteralPath $tgt -Force }
+      if (-not $DryRun -and (Test-Path -LiteralPath $tgt)) { Clear-ReadOnly $tgt; Remove-Item -LiteralPath $tgt -Force }
     }
   }
   Say "Откат завершён." 'Green'; exit 0
@@ -195,11 +205,11 @@ Say "Резервная копия: $Bk" 'Cyan'
 $fail = 0
 foreach ($p in $plan) {
   $t = Join-Path $Res $p.rel; New-Item -ItemType Directory -Force (Split-Path $t) | Out-Null
-  Copy-Item -LiteralPath $p.src -Destination $t -Force
+  Clear-ReadOnly $t; Copy-Item -LiteralPath $p.src -Destination $t -Force
   if ((Hash $p.src) -ne (Hash $t)) { Say "ОШИБКА хэша: $($p.rel)" 'Red'; $fail++ }
 }
-if ($doTpl) { [IO.File]::WriteAllText($tplT, $tplPlan, $Raw); Say "template_post.dat обновлён" 'Green' }
-if ($doCfg) { [IO.File]::WriteAllText($Cfg, $cfgPlan, $Raw); Say "cam_general.dat обновлён" 'Green' }
+if ($doTpl) { Clear-ReadOnly $tplT; [IO.File]::WriteAllText($tplT, $tplPlan, $Raw); Say "template_post.dat обновлён" 'Green' }
+if ($doCfg) { Clear-ReadOnly $Cfg; [IO.File]::WriteAllText($Cfg, $cfgPlan, $Raw); Say "cam_general.dat обновлён" 'Green' }
 if ($doObs) {
   foreach ($d in $obsDirs) { Remove-Item -LiteralPath $d -Recurse -Force; Say "Удалена устаревшая папка: $d" 'Green' }
 }
