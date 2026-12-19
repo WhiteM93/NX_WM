@@ -218,9 +218,8 @@ proc PRB_track_z { z } {
 }
 
 proc PRB_clear { args } {
-   set s ""
-   foreach v $args { append s "#$v=#0 " }
-   PRB_out [string trim $s]
+   # Fanuc: one #var= per block (PS0127 otherwise)
+   foreach v $args { PRB_out "#$v=#0" }
 }
 
 proc PRB_msg { txt } {
@@ -729,6 +728,22 @@ if {[llength [info commands MOM_do_template]] && ![llength [info commands PRB_or
 # Point/vector layout of UDE TYPE p / v in Tcl is read robustly:
 #   mom_<n>(0..2) | mom_<n>_pos(0..2) | mom_<n>_x/_y/_z | mom_<n>_i/_j/_k
 proc PRB_ude_xyz { n } {
+   # TOGGLE Off unchecked / zero vector = unset
+   foreach f [list mom_${n}_flag mom_${n}_toggle] {
+      if {[info exists ::$f]} {
+         set fv [string toupper [string trim [set ::$f]]]
+         if {$fv in {"" 0 FALSE OFF NO}} {return {}}
+      }
+   }
+   set r [PRB_ude_xyz_raw $n]
+   if {[string match *_vec* $n] && [llength $r] == 3} {
+      lassign $r i j k
+      if {[catch {expr {sqrt($i*$i+$j*$j+$k*$k)}} m] || $m < 1e-6} {return {}}
+   }
+   return $r
+}
+
+proc PRB_ude_xyz_raw { n } {
    foreach a [list mom_$n mom_${n}_pos mom_${n}_point mom_${n}_vec] {
       if {[info exists ::${a}(0)] && [info exists ::${a}(1)] && [info exists ::${a}(2)]} {
          upvar #0 $a v
@@ -1405,7 +1420,15 @@ proc PRB_sl_vaxis { v } {
    return ""
 }
 
-proc MOM_prb_slope { } {
+proc MOM_prb_slope {} {
+   set rc [catch {PRB_slope_body} err]
+   # NX does not resend unchecked TOGGLE vectors: drop them so the next event
+   # does not reuse stale values
+   foreach v [info globals mom_prb_sl_vec*] {catch {unset ::$v}}
+   if {$rc} {error $err}
+}
+
+proc PRB_slope_body { } {
    PRB_tag ENTER_PRB_SLOPE
    if {$::prb_omp_debug} {
       foreach v [lsort [info globals mom_prb_sl_*]] {
@@ -1585,8 +1608,8 @@ proc MOM_prb_slope { } {
             set ::prb_last(x) "" ; set ::prb_last(y) "" ; set ::prb_last(z) ""
             PRB_move $sx $sy $zs
          }
-         set t "" ; for {set k 1} {$k <= 6} {incr k} {append t "#[expr {$b+$k}]=#0 "}
-         PRB_out [string trim $t]
+         # Fanuc: one #var= per block (PS0127 otherwise)
+         for {set k 1} {$k <= 6} {incr k} {PRB_out "#[expr {$b+$k}]=#0"}
          PRB_out "#[expr {$b+13}]=#0"
       } else {
          PRB_move $sx $sy $zs
