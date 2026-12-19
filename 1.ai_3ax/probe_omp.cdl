@@ -1,6 +1,6 @@
 ##############################################################################
 #  probe_omp.cdl  -  User Defined Events for post 1.ai_3ax
-#  Handlers: proc MOM_prb_center_axis, MOM_prb_z_point, MOM_prb_slope in probe_omp.tcl
+#  Handlers: proc MOM_prb_center_axis, MOM_prb_z_point, MOM_prb_boss, MOM_prb_slope in probe_omp.tcl
 #  Included from ai_3ax.def:  $UGII_CAM_POST_DIR/1.ai_3ax/probe_omp.cdl
 #  Param types used: p (point, picked in NX), v (vector, NX vector dialog),
 #  d, i, o.  Option values are Russian; Tcl compares them via \u escapes,
@@ -11,7 +11,141 @@
 #    prb_ca_m60      "Да" 2, "Нет" 3 (M60 before P9101 A1., M61 after A0.)
 #    prb_zp_*        same as prb_ca_*; prb_zp_zmode "По точке" 8, "Задать" 6
 #  EVENT prb_z_point ("Привязка Z") added 2026-11-14.
-#  EVENT prb_slope ("Проверка уклона") added 2026-11-18: prb_sl_tol_mode "На длину" 8 / "На 100 мм" 9,
+#  EVENT prb_boss ("Привязка бобышки") added 2026-12-19: prb_bs_* как prb_zp_* (Да 2 / Нет 3 и т.д.).
+#  EVENT prb_boss
+{
+   POST_EVENT "prb_boss"
+   UI_LABEL "Привязка бобышки (центр по диаметру)"
+   CATEGORY MILL
+
+   PARAM command_status
+   {
+      TYPE o
+      DEFVAL "Active"
+      OPTIONS "Active","Inactive","User Defined"
+      UI_LABEL "Статус"
+   }
+
+   PARAM prb_bs_point
+   {
+      TYPE p
+      UI_LABEL "Центр бобышки (верх)"
+   }
+
+   PARAM prb_bs_d
+   {
+      TYPE d
+      DEFVAL "50.0"
+      UI_LABEL "Диаметр бобышки D"
+   }
+
+   PARAM prb_bs_depth
+   {
+      TYPE d
+      DEFVAL "5.0"
+      UI_LABEL "Глубина касания от верха"
+   }
+
+   PARAM prb_bs_standoff
+   {
+      TYPE d
+      DEFVAL "5.0"
+      UI_LABEL "Расстояние подвода"
+   }
+
+   PARAM prb_bs_zsafe
+   {
+      TYPE d
+      DEFVAL "50.0"
+      UI_LABEL "Безопасная Z"
+   }
+
+   PARAM prb_bs_feed
+   {
+      TYPE d
+      DEFVAL "1000.0"
+      TOGGLE Off
+      UI_LABEL "Подача измерения"
+   }
+
+   PARAM prb_bs_move_feed
+   {
+      TYPE d
+      DEFVAL "3000.0"
+      TOGGLE Off
+      UI_LABEL "Подача перемещения"
+   }
+
+   PARAM prb_bs_probe_sw
+   {
+      TYPE o
+      DEFVAL "По станку"
+      OPTIONS "По станку","Да","Нет"
+      UI_LABEL "Включать щуп"
+   }
+
+   PARAM prb_bs_m60
+   {
+      TYPE o
+      DEFVAL "Да"
+      OPTIONS "Да","Нет"
+      UI_LABEL "M60/M61 (без шпинделя)"
+   }
+
+   PARAM prb_bs_move_cs
+   {
+      TYPE o
+      DEFVAL "Из операции"
+      OPTIONS "Из операции","G54","G55","G56","G57","G58","G59","G54.1"
+      UI_LABEL "СК движения щупа"
+   }
+
+   PARAM prb_bs_move_p
+   {
+      TYPE i
+      DEFVAL "1"
+      UI_LABEL "Р для G54.1 (движение)"
+   }
+
+   PARAM prb_bs_write_cs
+   {
+      TYPE o
+      DEFVAL "В СК движения"
+      OPTIONS "В СК движения","G54","G55","G56","G57","G58","G59","G54.1","Не записывать"
+      UI_LABEL "Записать привязку в"
+   }
+
+   PARAM prb_bs_write_p
+   {
+      TYPE i
+      DEFVAL "1"
+      UI_LABEL "Р для G54.1 (запись)"
+   }
+
+   PARAM prb_bs_tol_on
+   {
+      TYPE o
+      DEFVAL "Нет"
+      OPTIONS "Нет","Да"
+      UI_LABEL "Контроль размера"
+   }
+
+   PARAM prb_bs_tol_plus
+   {
+      TYPE d
+      DEFVAL "0.05"
+      UI_LABEL "Допуск +"
+   }
+
+   PARAM prb_bs_tol_minus
+   {
+      TYPE d
+      DEFVAL "0.05"
+      UI_LABEL "Допуск -"
+   }
+}
+
+EVENT prb_slope ("Проверка уклона") added 2026-11-18: prb_sl_tol_mode "На длину" 8 / "На 100 мм" 9,
 #    prb_sl_action "Стоп с ошибкой" 14 / "Только показать" 15, prb_sl_show/dprnt "Да" 2 / "Нет" 3.
 #    prb_sl_vec1..6: направление касания (в материал) по X/Y/-Z, пусто = вектор 1, нет вектора 1 = -Z.
 #  ENCODING: Windows-1251 (NX2506 reads CDL as 1251), CRLF.  Created 2026-11-03 for Max Alen.
